@@ -15,6 +15,8 @@ import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
+import androidx.glance.Visibility
+import androidx.glance.visibility
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -219,19 +221,21 @@ class Weather41 : GlanceAppWidget() {
             GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.bg_scrim)).padding(start = 10.dp, end = 4.dp, top = vPad, bottom = vPad),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(GlanceModifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-                // 倬 2026-11-27：點地名切到下一個地點（自動 → 家 → 學校 → 自訂地點），兩頁都跟著換
-                // 可點範圍往右、上下加大：地名短（例如「家」）時也好點
-                Row(GlanceModifier.clickable(actionRunCallback<CyclePlace>()).padding(top = 3.dp, bottom = 3.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    T(d.town, if (compact) 12.sp else 13.sp)
-                    Spacer(GlanceModifier.width(2.dp))
-                    Img(R.drawable.ic_swap, if (compact) 11 else 12)
-                    // 倬 2026-12-05：A 版不在地名旁放「空品橘／颱風」文字標籤（會把左欄撐寬、擠壓右邊 4 天），改成天氣圖示右邊的小圖示
-                }
-                Column(GlanceModifier.clickable(WeatherWidgets.open(context))) {
+            // 倬 2026-12-05（v0.11.2）：地名不能撐寬左欄（「臺北市」比「21°」寬時，穿著和天氣圖示會被推離溫度）。
+            // 做法：兩層疊起來。底層的地名位置放一個隱形的「家」只佔高度；上層才放真正的地名（同樣高度結構、溫度那塊隱形），
+            // 所以溫度和右邊圖示的間距固定是 8dp，不受地名長短影響。
+            val nameSize = if (compact) 12.sp else 13.sp
+            val tempBlock: @Composable (GlanceModifier) -> Unit = { m ->
+                Column(m) {
                     T(deg(d.temp), if (compact) 30.sp else 36.sp)
                     T(if (d.stale) d.updated else "${deg(d.hi)} / ${deg(d.lo)}", if (compact) 11.sp else 12.sp, if (d.stale) mute else soft)
                 }
+            }
+            Box(GlanceModifier.fillMaxHeight()) {
+            Row(GlanceModifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+            Column(GlanceModifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+                Row(GlanceModifier.padding(top = 3.dp, bottom = 3.dp).visibility(Visibility.Invisible)) { T("家", nameSize) }
+                tempBlock(GlanceModifier.clickable(WeatherWidgets.open(context)))
             }
             // 倬 2026-11-27：溫度右邊的空位補滿：上面天氣圖示＋水滴降雨機率，下面外出穿著圖示
             // 倬 2026-11-27：這一欄緊貼溫度（寬度跟內容一樣、間距 8dp），把空間留給右邊 4 天
@@ -269,6 +273,20 @@ class Weather41 : GlanceAppWidget() {
                 }
                 Spacer(GlanceModifier.height(if (compact) 1.dp else 3.dp))
                 RainPct(d.rainNow, if (compact) 12.sp else 13.sp, if (compact) 12 else 14)
+            }
+            }
+            // 上層：真正的地名。點地名切到下一個地點（倬 2026-11-27：自動 → 家 → 學校 → 自訂地點，兩頁都跟著換）。
+            // 可點範圍往右多 10dp、上下 3dp；下面隱形的溫度只用來對齊高度，隱形的東西不會攔截點擊。
+            // 倬 2026-12-05：A 版不在地名旁放「空品橘／颱風」文字標籤，改成天氣圖示右邊的小圖示
+            Column(GlanceModifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+                Row(GlanceModifier.clickable(actionRunCallback<CyclePlace>()).padding(top = 3.dp, bottom = 3.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // 超過 4 個字截成 3 字＋「…」，避免蓋到右邊的天氣圖示
+                    T(if (d.town.length > 4) d.town.take(3) + "…" else d.town, nameSize)
+                    Spacer(GlanceModifier.width(2.dp))
+                    Img(R.drawable.ic_swap, if (compact) 11 else 12)
+                }
+                tempBlock(GlanceModifier.visibility(Visibility.Invisible))
+            }
             }
             Row(GlanceModifier.defaultWeight().fillMaxHeight().clickable(WeatherWidgets.open(context, "week")), verticalAlignment = Alignment.CenterVertically) {
                 d.days.forEach { day ->
