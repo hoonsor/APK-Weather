@@ -26,6 +26,23 @@ object Backup {
     private fun json(): JSONObject = JSONObject().put("schema", SCHEMA).put("app", "tw.hoonsor.weather").put("version", BuildConfig.VERSION_NAME)
         .put("exportedAt", LocalDateTime.now().toString()).put("settings", Graph.settings.export())
 
+    /**
+     * 每日自動備份用（輸出可重現）：同一份設定每次輸出的位元組都一樣，模組才能用 SHA-256 判斷「沒變就不另存」。
+     * 跟手動備份同一個 zip 格式（backup.json），差別是不寫 exportedAt 與 APP 版本、zip 項目時間固定；
+     * 「從檔案匯入」可以直接讀。
+     */
+    fun writeStable(out: java.io.OutputStream, settings: JSONObject = Graph.settings.export()) {
+        val o = JSONObject().put("schema", SCHEMA).put("app", "tw.hoonsor.weather").put("settings", settings)
+        val z = ZipOutputStream(out)
+        z.putNextEntry(ZipEntry("backup.json").apply { time = FIXED_ZIP_TIME })
+        z.write(o.toString(2).toByteArray(Charsets.UTF_8))
+        z.closeEntry()
+        z.finish() // 不關 out，由呼叫端（AutoBackup）關
+    }
+
+    /** 2026-01-01 00:00（本地時間）；zip 項目時間固定，輸出才可重現 */
+    private const val FIXED_ZIP_TIME = 1_767_196_800_000L
+
     fun fileName() = "Weather-backup-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"))}.zip"
 
     /** 在快取資料夾產生 zip（分享用） */
@@ -82,6 +99,7 @@ object Backup {
         if (o.optInt("schema") > SCHEMA) error("備份檔版本比 APP 新，請先更新 APP")
         undoFile(context).writeText(Graph.settings.export().toString())
         Graph.settings.import(o.getJSONObject("settings"), merge)
+        tw.hoonsor.log.HLog.i("Backup", "匯入備份（${if (merge) "合併" else "取代"}）")
         return o.optString("exportedAt")
     }
 
@@ -91,5 +109,16 @@ object Backup {
         Graph.settings.import(JSONObject(f.readText()), merge = false)
         f.delete()
         return true
+    }
+}
+
+/** 每日自動備份的來源（hoonsor-kit android-auto-backup）；LAB 版分開資料夾，兩邊才不會互刪 */
+class WeatherBackupSource : tw.hoonsor.backup.AutoBackup.Source {
+    override fun appName(): String = if (BuildConfig.APPLICATION_ID.endsWith(".lab")) "Weather-LAB" else "Weather"
+    override fun extension(): String = "zip"
+    override fun mimeType(): String = "application/zip"
+    override fun write(c: Context, out: java.io.OutputStream) {
+        Graph.init(c)
+        Backup.writeStable(out)
     }
 }

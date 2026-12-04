@@ -96,6 +96,8 @@ object WeatherWidgets {
 
     suspend fun pushAll(context: Context) {
         Graph.init(context)
+        val started = System.currentTimeMillis()
+        var count = 0
         val repo = Graph.repo
         val ty = runCatching { repo.typhoons(maxAgeMin = 60).list.isNotEmpty() }.getOrDefault(false)
         val memo = HashMap<String, String>()
@@ -105,6 +107,7 @@ object WeatherWidgets {
             val j = memo[ref] ?: dataFor(ref, ty).also { memo[ref] = it }
             updateAppWidgetState(context, id) { it[KEY_DATA] = j }
             Weather41().update(context, id)
+            count++
         }
         // 2×2 沒有切換地點，維持 auto
         val auto = memo["auto"] ?: dataFor("auto", ty)
@@ -113,8 +116,10 @@ object WeatherWidgets {
                 m.getGlanceIds(cls).forEach { id ->
                     updateAppWidgetState(context, id) { it[KEY_DATA] = auto }
                     w.update(context, id)
+                    count++
                 }
             }
+        tw.hoonsor.log.HLog.i("Widget", "更新小工具 $count 個（${System.currentTimeMillis() - started} ms）")
     }
 
     fun icon(i: WeatherIcon) = when (i) {
@@ -371,12 +376,14 @@ class CyclePlace : ActionCallback {
         Graph.init(context)
         val repo = Graph.repo
         val next = repo.nextRef(WeatherWidgets.placeOf(context, glanceId))
+        tw.hoonsor.log.HLog.i("Widget", "小工具切換地點")
         val ty = runCatching { repo.typhoons(maxAgeMin = 120).list.isNotEmpty() }.getOrDefault(false)
         val quick = WeatherWidgets.dataFor(next, ty, cacheOnly = true)
         updateAppWidgetState(context, glanceId) { it[WeatherWidgets.KEY_PLACE] = next; it[WeatherWidgets.KEY_DATA] = quick }
         Weather41().update(context, glanceId)
         // 快取太舊或沒有就抓新的（自動模式要抓目前位置）
         runCatching { if (next == "auto") repo.snapshot(PlaceKind.CURRENT, maxAgeMin = 30) else repo.snapshotRef(next, maxAgeMin = 30) }
+            .onFailure { tw.hoonsor.log.HLog.w("Widget", "切換地點後抓天氣失敗", it) }
         val fresh = WeatherWidgets.dataFor(next, ty)
         if (fresh != quick && WeatherWidgets.placeOf(context, glanceId) == next) {
             updateAppWidgetState(context, glanceId) { it[WeatherWidgets.KEY_DATA] = fresh }

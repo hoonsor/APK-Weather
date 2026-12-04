@@ -205,13 +205,13 @@ class MainActivity : ComponentActivity(), SettingsActions, HealthActions {
         val r = CwaParse.parse(text, t.name)
         if (r.hours.isEmpty() && r.days.isEmpty()) "連線成功，但解析不到「${t.full}」的資料（欄位格式可能和文件不同，請回報）"
         else "成功：${t.full} 有 ${r.hours.size} 筆逐時、${r.days.size} 天預報"
-    } catch (e: Exception) { "失敗：${e.message}" }
+    } catch (e: Exception) { tw.hoonsor.log.HLog.w("Settings", "測試氣象署失敗", e); "失敗：${e.message}" }
 
     override suspend fun testMoenv(): String = try {
         val text = tw.hoonsor.weather.data.Sources().moenvStations(Graph.vault.get(tw.hoonsor.weather.data.Vault.MOENV)!!)
         val n = tw.hoonsor.weather.data.MoenvParse.stations(text).size
         if (n == 0) "連線成功，但解析不到測站（欄位格式可能不同，請回報）" else "成功：抓到 $n 個測站"
-    } catch (e: Exception) { "失敗：${e.message}" }
+    } catch (e: Exception) { tw.hoonsor.log.HLog.w("Settings", "測試環境部失敗", e); "失敗：${e.message}" }
 
     override suspend fun useCurrentFor(kind: PlaceKind): String = try {
         val t = Graph.repo.resolveTown(PlaceKind.CURRENT)
@@ -224,7 +224,7 @@ class MainActivity : ComponentActivity(), SettingsActions, HealthActions {
     override suspend fun checkCalendar(): String = try {
         val n = Graph.repo.refreshCalendar()
         if (n == 0) "沒有抓到新的辦公日曆檔案；" + Graph.repo.calendarInfo() else "下載了 $n 個檔案；" + Graph.repo.calendarInfo()
-    } catch (e: Exception) { "檢查失敗：${e.message}" }
+    } catch (e: Exception) { tw.hoonsor.log.HLog.w("Settings", "檢查辦公日曆失敗", e); "檢查失敗：${e.message}" }
 
     // ---------------- HealthActions ----------------
 

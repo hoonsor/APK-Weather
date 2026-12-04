@@ -6,6 +6,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import tw.hoonsor.log.HLog
 import tw.hoonsor.weather.domain.AirReading
 import tw.hoonsor.weather.domain.Aqi
 import tw.hoonsor.weather.domain.Broadcast
@@ -56,6 +57,12 @@ class Repository(
     private suspend fun currentTown(): Town {
         if (locator.hasPermission()) {
             val loc = locator.location()
+            // 不記座標與鄉鎮，只記有沒有拿到、精度與新舊
+            HLog.i(
+                "Locator",
+                if (loc == null) "取不到位置（背景定位權限=${locator.hasBackground()}），改用上次位置或常用地點"
+                else "取得位置：${loc.provider}，精度約 ${loc.accuracy.toInt()} 公尺，${(System.currentTimeMillis() - loc.time) / 60_000} 分鐘前",
+            )
             if (loc != null) {
                 val t = locator.townOf(loc.latitude, loc.longitude)
                     ?: Town("", "目前位置", Math.round(loc.latitude * 100) / 100.0, Math.round(loc.longitude * 100) / 100.0)
@@ -65,6 +72,7 @@ class Repository(
         }
         settings.place(PlaceKind.CURRENT)?.let { return it }
         settings.place(PlaceKind.HOME)?.let { return it }
+        if (!locator.hasPermission()) HLog.w("Locator", "沒有定位權限，也沒有上次位置或家的地點")
         if (!locator.hasPermission()) throw AppError("PERMISSION", "天氣 APP 沒有定位權限，打開 APP 允許定位後再試一次。")
         throw AppError("INTERNAL", "現在抓不到位置，等一下再試，或先在設定填家和學校。")
     }
@@ -144,12 +152,16 @@ class Repository(
             f.writeText(SnapshotJson.write(s).toString())
             settings.lastError = null
             settings.lastRefresh = LocalDateTime.now().toString()
+            // 不記鄉鎮與座標（家／學校位置是個資）
+            HLog.i("Repository", "抓天氣成功：${s.kind}，來源 ${s.source}，${s.hours.size} 小時／${s.days.size} 天")
             s
         } catch (e: AppError) {
             settings.lastError = e.message
+            HLog.w("Repository", "抓天氣失敗 ${f.name}：${e.code} ${e.message}" + if (old != null && e.code == "INTERNAL") "（改用舊快取）" else "")
             if (old != null && e.code == "INTERNAL") old else throw e
         } catch (e: Exception) {
             settings.lastError = e.message
+            HLog.w("Repository", "抓天氣失敗 ${f.name}" + if (old != null) "（改用舊快取）" else "", e)
             old ?: throw AppError("INTERNAL", "氣象資料現在抓不到，可能是網路不穩，等一下再問我。")
         }
     }
@@ -176,7 +188,10 @@ class Repository(
                     hours = r.hours; days = r.days; source = "cwa"
                     r.town?.let { t -> if (kind != PlaceKind.CURRENT) town = t }
                 }
-            }.onFailure { settings.lastError = it.message }
+            }.onFailure {
+                settings.lastError = it.message
+                HLog.w("Repository", "氣象署預報失敗，改用 Open-Meteo：${it.javaClass.simpleName} ${it.message}")
+            }
         }
         if (source != "cwa") {
             val (h, d) = OpenMeteoParse.parse(sources.openMeteo(town.lat, town.lon))
@@ -256,6 +271,7 @@ class Repository(
             f.writeText(o.toString())
             readTyphoon(o)
         } catch (e: Exception) {
+            HLog.w("Repository", "颱風資料失敗" + if (old != null) "（改用舊快取）" else "", e)
             old?.let(::readTyphoon) ?: TyphoonState(emptyList(), null, available = false)
         }
     }

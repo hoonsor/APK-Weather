@@ -55,6 +55,18 @@ app/src/test/   JVM 測試：穿著、颱風、辦公日曆、播報句、解析
 docs/           FEATURES、DATA_SOURCES、AGENT_API、agent-manifest.json、DESIGN、design/mockups.html
 ```
 
+## 共用模組（hoonsor-kit，勿直接改，改模組庫 `D:\01-Project\44-共用模組庫`）
+
+- `tw/hoonsor/backup/`（android-auto-backup 1.1.0）：每日自動備份、自選資料夾。來源 `backup/Backup.kt` 的 `WeatherBackupSource`（appName `Weather`／`Weather-LAB`、zip），內容用 `Backup.writeStable`：跟手動備份同一個 backup.json 格式，但不寫 exportedAt 與 APP 版本、zip 項目時間固定（輸出可重現，AutoBackupStableTest 驗）。還原沿用「匯入（合併／取代）」
+- `tw/hoonsor/log/`（android-logkit 1.0.0）：`Graph.initLog`（App.onCreate 第一行，`Graph.init` 也會呼叫，因為 AgentProvider 比 Application 早建立）；設定頁 `ui/BackupLogSections.kt`
+
+## Log 規則（android-logkit）
+
+- 用 `HLog.i/w/e(tag, msg[, e])`；HLog 會鏡像到 logcat（標籤 `H/<tag>`）
+- **不記座標、鄉鎮、地址、地點名稱、授權碼、網址**（網址含授權碼）；定位只記有沒有拿到、provider、精度、新舊
+- 現有記錄點：`work/Work.kt`（RefreshWorker 開始／每個地點失敗／結束與耗時、MorningWorker、Scheduler 重排、Alerts 發通知與降雨判斷、Notifier 沒權限或失敗）、`data/Repository.kt`（抓天氣成功的來源與筆數、失敗與改用舊快取、氣象署失敗改 Open-Meteo、定位結果、颱風失敗）、`data/Sources.kt`（HTTP 錯誤碼、連不上）、`agent/AgentProvider.kt`（execute 動作名、dryRun、結果碼、耗時、例外）、`widget/WeatherWidgets.kt`（pushAll 更新幾個、切換地點、失敗）、`backup/Backup.kt`（匯入）、`ui/MainActivity.kt`（設定頁測試失敗）
+- 新增背景工作、資料來源、通知時照同樣方式補記錄點
+
 ## 絕對不要重踩的坑
 
 - Gradle 不能放中文路徑：程式碼一律在 `D:\dev\APK-Weather`

@@ -22,10 +22,15 @@ class Sources(private val http: OkHttpClient = defaultClient) {
         val req = Request.Builder().url(url).header("User-Agent", "HoonsorWeather/1 (Android)").build()
         try {
             http.newCall(req).execute().use { r ->
-                if (!r.isSuccessful) throw SourceException(name, r.code, "$name 回應 ${r.code}")
+                if (!r.isSuccessful) {
+                    // 只記來源名稱與 HTTP 碼；網址含授權碼，不記
+                    tw.hoonsor.log.HLog.w("Sources", "$name 回應 HTTP ${r.code}")
+                    throw SourceException(name, r.code, "$name 回應 ${r.code}")
+                }
                 r.body?.string() ?: throw SourceException(name, r.code, "$name 沒有內容")
             }
         } catch (e: SourceException) { throw e } catch (e: IOException) {
+            tw.hoonsor.log.HLog.w("Sources", "$name 連不上：${e.javaClass.simpleName}")
             throw SourceException(name, null, "$name 連不上（${e.javaClass.simpleName}）")
         }
     }
@@ -77,10 +82,15 @@ class Sources(private val http: OkHttpClient = defaultClient) {
         val req = Request.Builder().url(url.toHttpUrl()).header("User-Agent", "HoonsorWeather/1 (Android)").build()
         try {
             http.newCall(req).execute().use { r ->
-                if (!r.isSuccessful) throw SourceException(name, r.code, "$name 回應 ${r.code}")
+                if (!r.isSuccessful) {
+                    // 只記來源名稱與 HTTP 碼；網址含授權碼，不記
+                    tw.hoonsor.log.HLog.w("Sources", "$name 回應 HTTP ${r.code}")
+                    throw SourceException(name, r.code, "$name 回應 ${r.code}")
+                }
                 decodeText(r.body?.bytes() ?: throw SourceException(name, r.code, "$name 沒有內容"))
             }
         } catch (e: SourceException) { throw e } catch (e: IOException) {
+            tw.hoonsor.log.HLog.w("Sources", "$name 連不上：${e.javaClass.simpleName}")
             throw SourceException(name, null, "$name 連不上（${e.javaClass.simpleName}）")
         }
     }

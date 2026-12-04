@@ -166,7 +166,7 @@ fun SettingsScreen(a: SettingsActions, onHealth: () -> Unit, onTester: () -> Uni
         }
 
         Section("7　備份") {
-            Body("備份設定與家、學校地點（不含授權碼）。", Palette.mute, 12)
+            Body("備份設定與家、學校地點（不含授權碼）。匯入也可以選每日自動備份的檔。", Palette.mute, 12)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Btn("分享備份", primary = true) { a.shareBackup() }
                 Btn("存到檔案") { a.saveBackupToFile() }
@@ -178,7 +178,11 @@ fun SettingsScreen(a: SettingsActions, onHealth: () -> Unit, onTester: () -> Uni
             Btn("復原到匯入前", enabled = a.hasUndo()) { if (a.undoImport()) a.toast("已復原到匯入前的設定") }
         }
 
-        Section("8　工具") {
+        Section("8　每日自動備份") { AutoBackupBlock() }
+
+        Section("9　問題排查紀錄") { LogBlock() }
+
+        Section("10　工具") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Btn("健康檢查", primary = true) { onHealth() }
                 Btn("API 測試台") { onTester() }

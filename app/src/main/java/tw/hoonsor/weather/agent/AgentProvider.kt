@@ -46,7 +46,19 @@ class AgentProvider : HoonsorAgentProvider() {
         return JSONObject().put("ok", issues.length() == 0).put("issues", issues)
     }
 
-    override fun execute(request: AgentRequest): JSONObject = runBlocking {
+    override fun execute(request: AgentRequest): JSONObject {
+        val started = System.currentTimeMillis()
+        val result = executeInner(request)
+        // 只記動作名、dryRun、結果碼與耗時，不記參數（地點名稱）
+        val code = if (result.optBoolean("ok")) "ok" else result.optJSONObject("error")?.optString("code") ?: "error"
+        tw.hoonsor.log.HLog.i(
+            "Agent",
+            "execute ${request.action}${if (request.dryRun) "（dryRun）" else ""} → $code（${System.currentTimeMillis() - started} ms）",
+        )
+        return result
+    }
+
+    private fun executeInner(request: AgentRequest): JSONObject = runBlocking {
         val ctx = context!!
         Graph.init(ctx)
         val repo = Graph.repo
@@ -80,6 +92,7 @@ class AgentProvider : HoonsorAgentProvider() {
         } catch (e: AppError) {
             HoonsorAgent.fail(codeOf(e.code), e.message ?: "天氣 APP 發生錯誤")
         } catch (e: Exception) {
+            tw.hoonsor.log.HLog.e("Agent", "execute ${request.action} 例外", e)
             HoonsorAgent.fail(HoonsorAgent.INTERNAL, "天氣資料現在抓不到，可能是網路不穩，等一下再問我。")
         }
     }
