@@ -246,11 +246,11 @@ class Weather41 : GlanceAppWidget() {
                 val alert = d.alertAqi != null || d.typhoon
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Img(WeatherWidgets.icon(d.icon), if (alert) (if (compact) 22 else 26) else (if (compact) 26 else 32))
-                    if (d.typhoon) { Spacer(GlanceModifier.width(3.dp)); Img(R.drawable.ic_w_storm, if (compact) 16 else 20) }
+                    Img(WeatherWidgets.icon(d.icon), if (alert) (if (compact) 28 else 30) else (if (compact) 34 else 38))
+                    if (d.typhoon) { Spacer(GlanceModifier.width(3.dp)); Img(R.drawable.ic_w_storm, if (compact) 20 else 22) }
                     else d.alertAqi?.let { aqi ->
                         Spacer(GlanceModifier.width(3.dp))
-                        Image(ImageProvider(R.drawable.ic_haze), "空品${Aqi.level(aqi).color}", GlanceModifier.size((if (compact) 16 else 20).dp),
+                        Image(ImageProvider(R.drawable.ic_haze), "空品${Aqi.level(aqi).color}", GlanceModifier.size((if (compact) 20 else 22).dp),
                             colorFilter = ColorFilter.tint(ColorProvider(Palette.aqi(Aqi.level(aqi)))))
                     }
                 }
@@ -260,7 +260,7 @@ class Weather41 : GlanceAppWidget() {
                         d.wearItems.take(3).forEachIndexed { i, it ->
                             if (i > 0) Spacer(GlanceModifier.width(3.dp))
                             // 三件（例如加了口罩）時縮小一點，避免擠到右邊 4 天
-                            Img(WeatherWidgets.cloth(it), if (d.wearItems.size >= 3) (if (compact) 16 else 20) else (if (compact) 18 else 22))
+                            Img(WeatherWidgets.cloth(it), if (d.wearItems.size >= 3) (if (compact) 20 else 22) else (if (compact) 24 else 26))
                         }
                         // 只有一件時空間夠，加上文字（倬看不懂外套圖示）
                         if (d.wearItems.size == 1) T(" " + d.wearItems[0].label, 12.sp, soft)
@@ -274,8 +274,9 @@ class Weather41 : GlanceAppWidget() {
                 d.days.forEach { day ->
                     Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                         // 倬 2026-11-27：4 天維持原本樣式（高溫、低溫各一行）；格子矮時只把圖示縮小，不併行
+                        // 倬 2026-12-05（v0.10.4）：圖示放大（30／36dp），把各天之間的空白吃掉
                         T(day.name, 12.sp, soft)
-                        Img(WeatherWidgets.icon(day.icon), if (compact) 20 else 24)
+                        Img(WeatherWidgets.icon(day.icon), if (compact) 30 else 36)
                         T("${day.hi}°", 12.sp)
                         T("${day.lo}°", 12.sp, mute)
                     }
