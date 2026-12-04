@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -220,7 +221,7 @@ class Weather41 : GlanceAppWidget() {
                     T(d.town, if (compact) 12.sp else 13.sp)
                     Spacer(GlanceModifier.width(2.dp))
                     Img(R.drawable.ic_swap, if (compact) 11 else 12)
-                    if (d.badge != null) { Spacer(GlanceModifier.width(4.dp)); Badge(d.badge) }
+                    // 倬 2026-12-05：A 版不在地名旁放「空品橘／颱風」文字標籤（會把左欄撐寬、擠壓右邊 4 天），改成天氣圖示右邊的小圖示
                 }
                 Column(GlanceModifier.clickable(WeatherWidgets.open(context))) {
                     T(deg(d.temp), if (compact) 30.sp else 36.sp)
@@ -235,17 +236,31 @@ class Weather41 : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.Start,
             ) {
                 // 倬 2026-11-27（v0.10.2）：三列直排：天氣圖示／穿著／水滴降雨機率，整欄置中所以前兩列往上移
-                Img(WeatherWidgets.icon(d.icon), if (compact) 26 else 32)
+                // 倬 2026-12-05（v0.10.3）：天氣圖示在穿著那列上方置中；有空品警戒或颱風時天氣圖示縮小，右邊加一個警示圖示
+                //（空品用 AQI 等級顏色，不寫文字）。降雨機率那列維持靠左。
+                val alert = d.alertAqi != null || d.typhoon
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Img(WeatherWidgets.icon(d.icon), if (alert) (if (compact) 22 else 26) else (if (compact) 26 else 32))
+                    if (d.typhoon) { Spacer(GlanceModifier.width(3.dp)); Img(R.drawable.ic_w_storm, if (compact) 16 else 20) }
+                    else d.alertAqi?.let { aqi ->
+                        Spacer(GlanceModifier.width(3.dp))
+                        Image(ImageProvider(R.drawable.ic_haze), "空品${Aqi.level(aqi).color}", GlanceModifier.size((if (compact) 16 else 20).dp),
+                            colorFilter = ColorFilter.tint(ColorProvider(Palette.aqi(Aqi.level(aqi)))))
+                    }
+                }
                 if (d.wearItems.isNotEmpty()) {
                     Spacer(GlanceModifier.height(if (compact) 1.dp else 3.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         d.wearItems.take(3).forEachIndexed { i, it ->
                             if (i > 0) Spacer(GlanceModifier.width(3.dp))
-                            Img(WeatherWidgets.cloth(it), if (compact) 18 else 22)
+                            // 三件（例如加了口罩）時縮小一點，避免擠到右邊 4 天
+                            Img(WeatherWidgets.cloth(it), if (d.wearItems.size >= 3) (if (compact) 16 else 20) else (if (compact) 18 else 22))
                         }
                         // 只有一件時空間夠，加上文字（倬看不懂外套圖示）
                         if (d.wearItems.size == 1) T(" " + d.wearItems[0].label, 12.sp, soft)
                     }
+                }
                 }
                 Spacer(GlanceModifier.height(if (compact) 1.dp else 3.dp))
                 RainPct(d.rainNow, if (compact) 12.sp else 13.sp, if (compact) 12 else 14)

@@ -39,7 +39,11 @@ data class WidgetData(
     val tomorrowAqi: Int? = null,     // 明天空品預報 AQI（環境部空品區預報；沒有 PM2.5 濃度預報）
     val pm25Now: Int? = null,         // 明天地點附近測站現在的 PM2.5（μg/m³）
     val wearItems: List<ClothingItem> = emptyList(), // A 版「外出穿著」：18 點前看今天、18 點後看明天
+    val alertAqi: Int? = null,        // 空品警戒時（AQI ≥ 101）今天現在與明天預報較高的 AQI；A 版用它的顏色畫空品圖示，不寫文字
 ) {
+    /** 颱風警示（A 版只放圖示） */
+    val typhoon: Boolean get() = badge == "颱風"
+
     data class Day(val name: String, val icon: WeatherIcon, val hi: Int, val lo: Int)
 
     fun toJson(): String = JSONObject().put("town", town).put("temp", temp ?: JSONObject.NULL).put("icon", icon.name)
@@ -49,7 +53,7 @@ data class WidgetData(
         .put("tRd", tomorrowRainDay ?: JSONObject.NULL).put("tRn", tomorrowRainNight ?: JSONObject.NULL)
         .put("tItems", JSONArray(tomorrowItems.map { it.name })).put("badge", badge ?: JSONObject.NULL).put("updated", updated).put("stale", stale)
         .put("tUv", tomorrowUv ?: JSONObject.NULL).put("tAqi", tomorrowAqi ?: JSONObject.NULL).put("pm", pm25Now ?: JSONObject.NULL)
-        .put("wItems", JSONArray(wearItems.map { it.name })).toString()
+        .put("wItems", JSONArray(wearItems.map { it.name })).put("aAqi", alertAqi ?: JSONObject.NULL).toString()
 
     companion object {
         private fun JSONObject.i(k: String) = if (isNull(k)) null else optInt(k)
@@ -65,6 +69,7 @@ data class WidgetData(
                 if (o.isNull("badge")) null else o.getString("badge"), o.getString("updated"), o.getBoolean("stale"),
                 o.i("tUv"), o.i("tAqi"), o.i("pm"),
                 o.optJSONArray("wItems")?.let { a -> (0 until a.length()).map { ClothingItem.valueOf(a.getString(it)) } } ?: emptyList(),
+                if (o.has("aAqi")) o.i("aAqi") else null,
             )
         }.getOrNull()
 
@@ -93,7 +98,8 @@ data class WidgetData(
             val wear = if (at.hour >= 18) items
                 else base.day(at.toLocalDate())?.let { ClothingRules.advise(it, base.airNow?.aqi, shift).items } ?: items
             val label = "明天 · " + (placeLabel ?: when (if (tomorrow != null) tomorrowKind else base.kind) { PlaceKind.SCHOOL -> "學校"; PlaceKind.HOME -> "家"; PlaceKind.CURRENT -> t.town.name })
-            val airAlert = listOfNotNull(base.airNow?.aqi, t.airTomorrow?.aqi).maxOrNull()?.let { Aqi.isAlert(it) } == true
+            val maxAqi = listOfNotNull(base.airNow?.aqi, t.airTomorrow?.aqi).maxOrNull()
+            val airAlert = maxAqi?.let { Aqi.isAlert(it) } == true
             val badge = when {
                 typhoonActive -> "颱風"
                 airAlert -> "空品" + Aqi.level(listOfNotNull(base.airNow?.aqi, t.airTomorrow?.aqi).max()).color.take(1)
@@ -109,6 +115,7 @@ data class WidgetData(
                 tomorrowUv = td?.uvIndex, tomorrowAqi = t.airTomorrow?.aqi,
                 pm25Now = (t.airNow ?: base.airNow)?.pm25?.let { Math.round(it).toInt() },
                 wearItems = wear,
+                alertAqi = if (airAlert) maxAqi else null,
             )
         }
     }

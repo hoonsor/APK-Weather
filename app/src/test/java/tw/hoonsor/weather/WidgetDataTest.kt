@@ -38,6 +38,8 @@ class WidgetDataTest {
         assertEquals(17, d.tomorrowLo); assertEquals(22, d.tomorrowHi)
         assertTrue(ClothingItem.MASK in d.tomorrowItems)
         assertEquals("空品橘", d.badge)
+        assertEquals(112, d.alertAqi)                       // A 版只畫橘色空品圖示，不寫文字
+        assertFalse(d.typhoon)
         assertFalse(d.stale)
         // 版面 C 三等分用的資料：明天紫外線、明天空品預報、附近測站現在的 PM2.5
         assertEquals(5, d.tomorrowUv); assertEquals(112, d.tomorrowAqi); assertEquals(15, d.pm25Now)
@@ -49,6 +51,8 @@ class WidgetDataTest {
         assertEquals(null, WidgetData.fromJson(old)!!.tomorrowUv)
         val older = org.json.JSONObject(d.toJson()).apply { remove("wItems") }.toString()
         assertEquals(emptyList<ClothingItem>(), WidgetData.fromJson(older)!!.wearItems)
+        val noAlert = org.json.JSONObject(d.toJson()).apply { remove("aAqi") }.toString()
+        assertEquals(null, WidgetData.fromJson(noAlert)!!.alertAqi)
     }
 
     @Test fun wearUsesTodayBeforeSix() {
@@ -76,6 +80,8 @@ class WidgetDataTest {
     @Test fun typhoonBadgeWinsAndStale() {
         val d = WidgetData.build(snap(PlaceKind.CURRENT, updated = now.minusHours(5)), PlaceKind.HOME, null, typhoonActive = true, shift = 0, at = now)
         assertEquals("颱風", d.badge)
+        assertTrue(d.typhoon)
+        assertEquals(null, d.alertAqi)                      // AQI 60 沒到警戒
         assertTrue(d.stale)
         assertEquals("明天 · 中壢區", d.tomorrowLabel)    // 沒有明天地點的快照時，退回目前位置
     }
