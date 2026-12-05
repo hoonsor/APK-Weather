@@ -69,6 +69,7 @@ docs/           FEATURES、DATA_SOURCES、AGENT_API、agent-manifest.json、DESI
 
 ## 絕對不要重踩的坑
 
+- **小工具的點擊（ActionCallback）不能等網路或定位**：Android 一次只處理一個點擊，onAction 沒結束前後面的點擊都排隊，使用者會覺得連點沒反應、最後一口氣連跳（v0.11.3 修）。onAction 只讀快取、更新畫面就結束；抓資料丟 `Graph.appScope` 背景。
 - Gradle 不能放中文路徑：程式碼一律在 `D:\dev\APK-Weather`
 - ColorOS 會擋背景排程與小工具更新：健康檢查頁要引導「電池不限制」「自啟動」「關聯啟動」
 - 背景定位需要「一律允許」；沒給時退回「最後已知位置＋常用地點」，不能讓小工具空白

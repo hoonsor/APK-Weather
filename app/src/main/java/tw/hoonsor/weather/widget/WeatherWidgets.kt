@@ -49,6 +49,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import tw.hoonsor.weather.Graph
 import tw.hoonsor.weather.R
 import tw.hoonsor.weather.domain.Aqi
@@ -389,24 +391,46 @@ class ToggleMode : ActionCallback {
     }
 }
 
-/** 點 4×1 的地名：切到下一個地點，先用快取立刻畫，再抓新資料 */
+/**
+ * 點 4×1 的地名：切到下一個地點，只用快取立刻畫完就結束；定位與抓新資料丟到背景。
+ * 倬 2026-12-05（v0.11.3）：小工具的點擊是一次處理一個，原本這裡等定位＋抓網路（自動模式約 6 秒）才結束，
+ * 期間連點全部排隊、最後一口氣連跳。現在點擊本身只讀快取；颱風也只看快取。
+ */
 class CyclePlace : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         Graph.init(context)
         val repo = Graph.repo
         val next = repo.nextRef(WeatherWidgets.placeOf(context, glanceId))
-        tw.hoonsor.log.HLog.i("Widget", "小工具切換地點")
-        val ty = runCatching { repo.typhoons(maxAgeMin = 120).list.isNotEmpty() }.getOrDefault(false)
+        val t0 = System.currentTimeMillis()
+        // maxAgeMin 給到最大＝只要有快取就用，不在點擊當下上網
+        val ty = runCatching { repo.typhoons(maxAgeMin = Long.MAX_VALUE).list.isNotEmpty() }.getOrDefault(false)
         val quick = WeatherWidgets.dataFor(next, ty, cacheOnly = true)
         updateAppWidgetState(context, glanceId) { it[WeatherWidgets.KEY_PLACE] = next; it[WeatherWidgets.KEY_DATA] = quick }
         Weather41().update(context, glanceId)
-        // 快取太舊或沒有就抓新的（自動模式要抓目前位置）
-        runCatching { if (next == "auto") repo.snapshot(PlaceKind.CURRENT, maxAgeMin = 30) else repo.snapshotRef(next, maxAgeMin = 30) }
-            .onFailure { tw.hoonsor.log.HLog.w("Widget", "切換地點後抓天氣失敗", it) }
-        val fresh = WeatherWidgets.dataFor(next, ty)
-        if (fresh != quick && WeatherWidgets.placeOf(context, glanceId) == next) {
-            updateAppWidgetState(context, glanceId) { it[WeatherWidgets.KEY_DATA] = fresh }
-            Weather41().update(context, glanceId)
+        tw.hoonsor.log.HLog.i("Widget", "小工具切換地點（$next，畫面 ${System.currentTimeMillis() - t0}ms）")
+        refreshLater(context.applicationContext, glanceId, next, quick)
+    }
+
+    companion object {
+        /** 每個小工具只留最後一次切換的背景更新；連點時前面的取消 */
+        private val jobs = java.util.concurrent.ConcurrentHashMap<GlanceId, kotlinx.coroutines.Job>()
+
+        /** 背景：等 0.8 秒確定沒再點，才定位／抓新資料；抓完若還停在同一個地點才更新畫面 */
+        fun refreshLater(context: Context, glanceId: GlanceId, ref: String, quick: String) {
+            jobs[glanceId]?.cancel()
+            jobs[glanceId] = Graph.appScope.launch {
+                kotlinx.coroutines.delay(800)
+                val repo = Graph.repo
+                runCatching { if (ref == "auto") repo.snapshot(PlaceKind.CURRENT, maxAgeMin = 30) else repo.snapshotRef(ref, maxAgeMin = 30) }
+                    .onFailure { if (it !is kotlinx.coroutines.CancellationException) tw.hoonsor.log.HLog.w("Widget", "切換地點後抓天氣失敗", it) }
+                val ty = runCatching { repo.typhoons(maxAgeMin = 120).list.isNotEmpty() }.getOrDefault(false)
+                ensureActive()
+                val fresh = WeatherWidgets.dataFor(ref, ty)
+                if (fresh != quick && WeatherWidgets.placeOf(context, glanceId) == ref) {
+                    updateAppWidgetState(context, glanceId) { it[WeatherWidgets.KEY_DATA] = fresh }
+                    Weather41().update(context, glanceId)
+                }
+            }
         }
     }
 }
