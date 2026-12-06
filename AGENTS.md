@@ -47,7 +47,7 @@ app/src/main/java/
    │            Sources（所有連線）、*Parse（純解析：CwaParse、Parsers.kt、SnapshotJson、JsonX 寬鬆讀取）
    │            Settings（settings.xml）、Vault（授權碼，Keystore AES-GCM，不備份）、Locator（LocationManager＋Geocoder）
    ├─ widget/   WidgetData（小工具內容，純資料）、WeatherWidgets（Glance：4×1 A／C、2×2 現在、2×2 明天、ToggleMode）
-   ├─ agent/    WeatherAgentCatalog（describe）、AgentProvider（10 個動作）
+   ├─ agent/    WeatherAgentCatalog（describe）、AgentProvider（11 個動作，含 log_upload）
    ├─ work/     Scheduler、RefreshWorker（定時更新＋小工具＋突發通知）、MorningWorker（F19）、Alerts、Notifier
    ├─ backup/   Backup（分享、存下載、SAF 存檔、匯入合併／取代、匯入前自動備份與復原）
    └─ ui/       MainActivity（畫面切換、權限、檔案選擇、朗讀）、HomeScreen、SettingsScreen、HealthScreen（含 API 測試台）、Common、theme/Palette
@@ -58,7 +58,7 @@ docs/           FEATURES、DATA_SOURCES、AGENT_API、agent-manifest.json、DESI
 ## 共用模組（hoonsor-kit，勿直接改，改模組庫 `D:\01-Project\44-共用模組庫`）
 
 - `tw/hoonsor/backup/`（android-auto-backup 1.1.0）：每日自動備份、自選資料夾。來源 `backup/Backup.kt` 的 `WeatherBackupSource`（appName `Weather`／`Weather-LAB`、zip），內容用 `Backup.writeStable`：跟手動備份同一個 backup.json 格式，但不寫 exportedAt 與 APP 版本、zip 項目時間固定（輸出可重現，AutoBackupStableTest 驗）。還原沿用「匯入（合併／取代）」
-- `tw/hoonsor/log/`（android-logkit 1.0.0）：`Graph.initLog`（App.onCreate 第一行，`Graph.init` 也會呼叫，因為 AgentProvider 比 Application 早建立）；設定頁 `ui/BackupLogSections.kt`
+- `tw/hoonsor/log/`（android-logkit 1.1.0）：`Graph.initLog`（App.onCreate 第一行，`Graph.init` 也會呼叫，因為 AgentProvider 比 Application 早建立）；設定頁 `ui/BackupLogSections.kt`（「傳給 Claude」按鈕、自動上傳開關）；語音動作 `log_upload`（AgentProvider 直接同步呼叫 `HLog.upload`）
 
 ## Log 規則（android-logkit）
 

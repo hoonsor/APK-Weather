@@ -296,6 +296,22 @@
         "還原天氣備份",
         "從檔案匯入天氣設定"
       ]
+    },
+    {
+      "name": "log_upload",
+      "description": "把天氣的問題排查紀錄（Log）存到備份資料夾，Dropsync 同步後電腦上的 Claude 就能直接讀。",
+      "risk": "reversible",
+      "title": "傳 Log 給 Claude",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "examples": [
+        "把天氣的 Log 傳上去",
+        "天氣剛剛怪怪的，把紀錄傳給電腦",
+        "上傳天氣的 Log"
+      ]
     }
   ]
 }

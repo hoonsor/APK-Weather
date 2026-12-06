@@ -31,7 +31,7 @@ class AgentProvider : HoonsorAgentProvider() {
         .put("package", context?.packageName ?: WeatherAgentCatalog.PACKAGE)
 
     /** 要連網的動作給 15 秒（協定上限 30 秒） */
-    override fun timeoutMs(action: String): Long = if (action in setOf("place_list", "backup_export", "backup_import")) 5_000L else 15_000L
+    override fun timeoutMs(action: String): Long = if (action in setOf("place_list", "backup_export", "backup_import")) 5_000L else 15_000L  // log_upload 也是 15 秒
 
     override fun health(): JSONObject {
         val issues = JSONArray()
@@ -79,6 +79,14 @@ class AgentProvider : HoonsorAgentProvider() {
                     if (request.dryRun) return@runBlocking HoonsorAgent.ok("會把天氣設定備份到下載資料夾。")
                     val name = Backup.saveToDownloads(ctx)
                     HoonsorAgent.ok("天氣設定已經備份到下載資料夾，檔名 $name。", JSONObject().put("file", name))
+                }
+                "log_upload" -> {
+                    if (request.dryRun) return@runBlocking HoonsorAgent.ok("會把天氣的 Log 存到備份資料夾。")
+                    // execute 在 SDK 背景執行緒，直接同步寫檔
+                    val file = try { tw.hoonsor.log.HLog.upload(ctx, tw.hoonsor.log.HLog.REASON_VOICE) } catch (e: Exception) {
+                        return@runBlocking HoonsorAgent.fail(HoonsorAgent.INTERNAL, "Log 上傳失敗：${e.message}")
+                    }
+                    HoonsorAgent.ok("已經把天氣的 Log 傳上去了，Dropsync 同步後電腦就看得到。", JSONObject().put("file", file))
                 }
                 "backup_import" -> {
                     val token = "import-" + (p.optString("mode", "replace").ifBlank { "replace" })

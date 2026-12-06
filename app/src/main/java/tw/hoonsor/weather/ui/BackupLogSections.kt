@@ -2,6 +2,7 @@ package tw.hoonsor.weather.ui
 
 import android.app.Activity
 import android.content.Context
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -87,6 +88,8 @@ fun LogBlock() {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val status = remember(tick, busy) { HLog.statusText(ctx) }
+    var auto by remember { mutableStateOf(HLog.isAutoUpload(ctx)) }
+    val upload = remember(tick, busy) { HLog.uploadStatusText(ctx) + "\n上傳到：" + HLog.uploadFolderLabel(ctx) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         busy = true
@@ -103,7 +106,17 @@ fun LogBlock() {
     )
     Body(status, Palette.mute, 12)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Btn(if (busy) "整理中…" else "分享 Log", primary = true, enabled = !busy) {
+        Btn(if (busy) "整理中…" else "傳給 Claude", primary = true, enabled = !busy) {
+            busy = true
+            HLog.uploadAsync(ctx, HLog.REASON_MANUAL) { name, err ->
+                (ctx as? Activity)?.runOnUiThread {
+                    busy = false
+                    tick++
+                    Toast.makeText(ctx, if (err == null) "已存成 $name，Dropsync 同步後 Claude 就能讀" else "上傳失敗：$err", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        Btn("分享 Log", enabled = !busy) {
             busy = true
             background(ctx, { c ->
                 val intent = HLog.shareIntent(c)
@@ -114,6 +127,8 @@ fun LogBlock() {
                 message = msg
             }
         }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Btn("存成檔案", enabled = !busy) { save.launch(HLog.exportName(ctx)) }
         Btn("清除") {
             HLog.clear(ctx)
@@ -121,6 +136,12 @@ fun LogBlock() {
             message = "已清除"
         }
     }
+    Body(upload, Palette.mute, 12)
+    ToggleRow(
+        "自動傳給 Claude",
+        "每天一次，閃退或沒有回應後下次打開也會自動傳。存在跟每日備份同一個資料夾，只留最近 ${HLog.UPLOAD_KEEP} 份。",
+        auto,
+    ) { auto = it; HLog.setAutoUpload(ctx, it) }
     message?.let { Body(it, Palette.ink, 12) }
 }
 

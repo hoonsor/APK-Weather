@@ -1,6 +1,6 @@
 # Agent API：倬的天氣（tw.hoonsor.weather）
 
-> 狀態：**已實作**（v0.10.0，10 個動作；`agent/AgentProvider.kt`）。資料來源欄位已在 2026-11-11 用實際回應核對。協定本身見語音總控 `docs/AGENT_PROTOCOL.md`（api 1），這裡只列本 APP 的動作。
+> 狀態：**已實作**（v0.12.0，11 個動作；`agent/AgentProvider.kt`）。資料來源欄位已在 2026-11-11 用實際回應核對。協定本身見語音總控 `docs/AGENT_PROTOCOL.md`（api 1），這裡只列本 APP 的動作。
 > 機器可讀版：`docs/agent-manifest.json`（實作後與 `describe` 回傳完全一致，JVM 測試比對）。
 
 ## 動作總覽
@@ -17,6 +17,7 @@
 | place_set | reversible | which（home／school）、town?、useCurrent? | 把學校設成現在這裡 | 已實作 |
 | backup_export | reversible | — | 備份天氣設定 | 已實作 |
 | backup_import | destructive | mode?（merge／replace） | 還原天氣備份 | 已實作 |
+| log_upload | reversible | — | 把天氣的 Log 傳上去 | 已實作（v0.12.0） |
 
 ## 共通行為
 
@@ -102,6 +103,10 @@ summary：「這週中壢區 16 到 26 度，星期四跟星期五降雨機率�
 ## backup_export／backup_import
 
 依 SOP 備份四件套。backup_import 沒帶 confirmToken 時回 `NEEDS_CONFIRMATION`；確認後回 `NEEDS_UI`（開檔案選擇畫面，data.leavesApp=true）。
+
+## log_upload（v0.12.0）
+
+把問題排查紀錄（Log）寫進備份資料夾（跟每日自動備份同一個），檔名 `Weather-log-yyyyMMdd-HHmmss.txt`（LAB 版是 `Weather-LAB-…`），只留最近 5 份；Dropsync 同步後電腦上的 Claude 可直接讀。execute 在 SDK 背景執行緒，直接同步呼叫 `HLog.upload`；成功回 `data.file`（檔名），失敗回 `INTERNAL`「Log 上傳失敗：原因」。dryRun 只回說明、不寫檔。
 
 ## 錯誤
 
