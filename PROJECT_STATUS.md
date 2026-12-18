@@ -2,7 +2,7 @@
 
 ## 目前版本
 
-v0.12.0（android-logkit 1.1.0：設定頁「傳給 Claude」＋自動上傳、語音動作 log_upload；v0.11.3 是 4×1 點地名切換改成只讀快取立刻換畫面，定位與抓新資料改在背景，連點不再卡住）
+v0.13.0（android-auto-backup 1.2.0：桌面儀表板可一鍵叫本 App 備份）；v0.12.0（android-logkit 1.1.0：設定頁「傳給 Claude」＋自動上傳、語音動作 log_upload；v0.11.3 是 4×1 點地名切換改成只讀快取立刻換畫面，定位與抓新資料改在背景，連點不再卡住）
 
 ## 任務
 
@@ -30,6 +30,7 @@ v0.12.0（android-logkit 1.1.0：設定頁「傳給 Claude」＋自動上傳、�
 
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.13.0 | 2026-12-19 | （本次） | android-auto-backup 升 1.2.0：新增 `BackupTriggerProvider`（authority `${applicationId}.hoonsorbackup`，限同簽章 `tw.hoonsor.permission.AGENT`），同簽章 App 用 `ContentResolver.call` 的 `run`／`status` 叫本 App 立即備份、回報狀態 | 桌面 App（108 號 HoonsorLauncher）儀表板要一鍵叫倬所有自己的 App 備份 |
 | v0.12.0 | 2026-12-06 | （本次） | android-logkit 升到 1.1.0：設定頁「9 問題排查紀錄」第一顆按鈕「傳給 Claude」（把完整 Log 寫進每日備份同一個資料夾，Dropsync 同步後電腦上的 Claude 可讀，只留 5 份）、「分享 Log」改次要、自動傳給 Claude 開關（每天一次、閃退／ANR 後）；語音動作 `log_upload`（第 11 個動作，只新增不改既有） | 倬要省掉「手機匯出 → 傳電腦 → 貼給 Claude」 |
 | v0.11.3 | 2026-12-05 | （本次） | 點地名（CyclePlace）只讀快取立刻換畫面就結束（颱風也只看快取）；定位＋抓新資料丟到 `Graph.appScope` 背景，等 0.8 秒沒再點才抓，連點時只留最後一個；抓完仍停在同一地點才更新畫面；log 記「畫面 Nms」。模擬器在背景故意延遲 6.8 秒下連點 6 次，每次 24～220ms 換好 | 倬錄影：切到大園區（自動、要定位）後連點 5、6 次都沒反應，約 6 秒後一口氣連跳。原因：小工具點擊一次處理一個，原本這裡等定位＋網路做完才結束，後面的點擊都排隊 |
 | v0.11.2 | 2026-12-05 | f2c294d | 4×1 A 版左欄改成兩層疊：底層地名位置放隱形的「家」只佔高度，上層才放真正地名（溫度那塊隱形、不攔點擊），所以地名長短不影響溫度到右邊圖示的 8dp 間距；地名可點範圍右側 16→10dp；地名超過 4 字截成 3 字＋「…」避免蓋到天氣圖示 | 倬：「臺北市」時今天那組圖示和溫度隔很遠，「家」時才緊；要不受地名影響 |
@@ -161,3 +162,11 @@ v0.12.0（android-logkit 1.1.0：設定頁「傳給 Claude」＋自動上傳、�
 - 放棄＋原因：沒有放棄既有方案。
 - 未完成：實機驗證（見「待實機驗證」）；發版（tag）由主線做；語音總控 MANUAL.md 由主線寫（中文名「天氣」，正式版套件 `tw.hoonsor.weather`）。
 - 環境注意事項：沒有新增環境變數；Dropsync 要同步備份資料夾。
+
+### 2026-12-19／電腦 A（v0.13.0，feat/v0.13.0-backup-trigger）
+- 完成：用模組庫 `kit-add.ps1 android-auto-backup -Update` 升到 1.2.0（只新增 `BackupTriggerProvider.java`，AutoBackup／BackupJobService 與模組內容相同、沒有略過檔案）；AndroidManifest 加 provider（`${applicationId}.hoonsorbackup`、exported、permission `tw.hoonsor.permission.AGENT`、action `tw.hoonsor.backup.TRIGGER`）；`tw.hoonsor.permission.AGENT`（signature）原本就有宣告，沒另外加；版本 0.13.0；README「自動備份與備份資料夾」加一句
+- 決定＋原因：讓桌面 App（108 號）儀表板一鍵叫倬所有自己的 App 備份；用 signature 權限擋非同簽章 App
+- 放棄＋原因：無
+- 驗證：本機 `:app:testProdDebugUnitTest :app:assembleProdDebug :app:assembleRelease` 全部通過（JVM 測試 73 項 0 失敗；prod／LAB 的 debug 與 release 都編譯成功；合併後的 manifest 確認有 provider）；手機未驗證（要等桌面 v0.22.0 儀表板的「一鍵備份」實機按一次，看備份資料夾多一份 `Weather-日期-時間.zip`、狀態回報正確）
+- 下一步：倬裝新版後由桌面儀表板按「一鍵備份」驗證
+- 環境注意事項：沒有新增環境變數或套件
