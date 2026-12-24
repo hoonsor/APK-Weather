@@ -30,6 +30,7 @@ v0.13.0（android-auto-backup 1.2.0：桌面儀表板可一鍵叫本 App 備份�
 
 | 版本 | 日期 | commit | 變更 | 為什麼 |
 |---|---|---|---|---|
+| v0.14.0 | 2026-12-24 | kit/backup-1.3.0 | 共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾 | 倬要從桌面統一管理各 App 的備份位置（108 號 v0.24.0） |
 | v0.13.0 | 2026-12-19 | （本次） | android-auto-backup 升 1.2.0：新增 `BackupTriggerProvider`（authority `${applicationId}.hoonsorbackup`，限同簽章 `tw.hoonsor.permission.AGENT`），同簽章 App 用 `ContentResolver.call` 的 `run`／`status` 叫本 App 立即備份、回報狀態 | 桌面 App（108 號 HoonsorLauncher）儀表板要一鍵叫倬所有自己的 App 備份 |
 | v0.12.0 | 2026-12-06 | （本次） | android-logkit 升到 1.1.0：設定頁「9 問題排查紀錄」第一顆按鈕「傳給 Claude」（把完整 Log 寫進每日備份同一個資料夾，Dropsync 同步後電腦上的 Claude 可讀，只留 5 份）、「分享 Log」改次要、自動傳給 Claude 開關（每天一次、閃退／ANR 後）；語音動作 `log_upload`（第 11 個動作，只新增不改既有） | 倬要省掉「手機匯出 → 傳電腦 → 貼給 Claude」 |
 | v0.11.3 | 2026-12-05 | （本次） | 點地名（CyclePlace）只讀快取立刻換畫面就結束（颱風也只看快取）；定位＋抓新資料丟到 `Graph.appScope` 背景，等 0.8 秒沒再點才抓，連點時只留最後一個；抓完仍停在同一地點才更新畫面；log 記「畫面 Nms」。模擬器在背景故意延遲 6.8 秒下連點 6 次，每次 24～220ms 換好 | 倬錄影：切到大園區（自動、要定位）後連點 5、6 次都沒反應，約 6 秒後一口氣連跳。原因：小工具點擊一次處理一個，原本這裡等定位＋網路做完才結束，後面的點擊都排隊 |
@@ -83,6 +84,13 @@ v0.13.0（android-auto-backup 1.2.0：桌面儀表板可一鍵叫本 App 備份�
 3. 語音總控整合已完成（42 號 v0.13.0／v0.14.0），只剩實機驗證。
 
 ## 交接紀錄
+
+### 2026-12-24／電腦 A（v0.14.0 共用模組升級，由 108 號桌面對話處理）
+- 完成：共用模組升級：android-auto-backup 1.3.0、android-logkit 1.2.0（kit-add -Force，原檔未改）。桌面「App 備份位置」可以一次把這個 App 的備份改到統一資料夾；App 沒在跑時被叫起來備份不再失敗；「傳給 Claude」的 Log 跟著寫進同一個子資料夾
+- 決定＋原因：次版本號＋1，沿用上次升模組的做法
+- 驗證：本機單元測試 73 項全過、正式版編譯通過（版號調整前跑的，版號改後由 CI 再跑）；桌面叫它換位置的流程用待辦在模擬器驗過，這個 App 本身沒個別實測
+- 未完成／下一步：實機確認：桌面設定 › App 備份位置，選統一資料夾、勾選這個 App、按「改到統一資料夾」，這一列變成 ✓
+- 環境：用工作樹從 origin/main 開 kit/backup-1.3.0 分支合併，沒動到其他分支；合併前標籤 pre-merge-v0.14.0
 
 ### 2026-11-10／電腦 A
 - 完成：建立 `D:\dev\APK-Weather` 本機 repo（尚無遠端）、AGENTS.md、CLAUDE.md、本檔、`docs/FEATURES.md` 草案；79 號資料夾放 `CODE_LOCATION.txt`。
