@@ -10,4 +10,6 @@
     android:minResizeHeight="40dp"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
+    android:previewImage="@drawable/widget_41_preview"
+    android:previewLayout="@layout/widget_41_preview_layout"
     android:widgetCategory="home_screen" />
