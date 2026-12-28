@@ -40,7 +40,7 @@
 
 ### 自動備份與備份資料夾（v0.11.0）
 
-設定頁 →「8 每日自動備份」：每天把同樣的備份（zip）存一份到手機的 `Documents/HoonsorBackup/Weather/`（LAB 版是 `Weather-LAB`），檔名例如 `Weather-20261205-0930.zip`；用 Dropsync 把 `HoonsorBackup` 同步到 Dropbox。內容沒變就不另存，只留最近 7 份；授權碼不備份。
+設定頁 →「8 每日自動備份」：每天把同樣的備份（zip）存一份到手機的 `Documents/HoonsorBackup/Weather/`（LAB 版是 `Weather-LAB`），檔名例如 `Weather-20261205-0930.zip`；用 Dropsync 把 `HoonsorBackup` 同步到 Dropbox。內容沒變就不另存，超過 7 天自動刪、至少留最新 3 份；授權碼不備份。
 
 - 開關「每天自動備份」、狀態列（上次備份時間或錯誤）、「立即備份」
 - **選擇備份資料夾**：用系統選擇器挑任何資料夾（例如 Dropsync 同步的資料夾），之後都存到那裡；說明文字顯示目前的資料夾；「改回預設資料夾」回到 `Documents/HoonsorBackup/Weather/`
