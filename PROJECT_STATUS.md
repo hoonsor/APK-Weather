@@ -79,6 +79,7 @@ v0.13.0（android-auto-backup 1.2.0：桌面儀表板可一鍵叫本 App 備份�
 （無；2026-11-10 查共用模組庫，沒有適用於 Kotlin 天氣 APP 的模組）
 
 ## 下一步
+- [ ] AI（下一版一起做）：補桌面小工具預覽圖。`widget_22_now`、`widget_22_tomorrow`、`widget_41` 都沒有 previewImage 與 previewLayout；規則見 AGENTS.md「小工具預覽圖」（2026-12-28 倬要求）
 
 1. 倬：裝 v0.6.1 LAB 版，在設定頁填授權碼與金鑰，依「待實機驗證」逐項回報（用編號）。
 2. AI：依倬的回報修正。
